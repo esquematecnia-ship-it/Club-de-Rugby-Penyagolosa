@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>Penyagolosa Rugby Club - Sistema Estratégico</title>
+    
+    <!-- Firebase SDK - Versión Compatible (UMD) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-storage-compat.js"></script>
+    
+    <style>
+        /* VARIABLES Y RESET */
+        :root {
+            --primary: #8B0000;
+            --primary-dark: #5a0000;
+            --secondary: #1a1a2e;
+            --accent: #16213e;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --border: #34495e;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --transition: 0.3s ease;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f6fa;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 100%);
+            color: white;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+            transition: transform var(--transition);
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 2px solid var(--primary);
+            text-align: center;
+        }
+
+        .club-logo {
+            width: 80px;
+            height: 80px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 32px;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 10px rgba(139, 0, 0, 0.3);
+        }
+
+        .club-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .user-info {
+            font-size: 12px;
+            color: #bdc3c7;
+            margin-top: 10px;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            margin: 5px 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            color: #bdc3c7;
+            text-decoration: none;
+            transition: all var(--transition);
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background-color: rgba(139, 0, 0, 0.3);
+            color: white;
+            border-left-color: var(--primary);
+        }
+
+        .nav-icon {
+            margin-right: 15px;
+            font-size: 18px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-bottom: 1px solid #ecf0f1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f0f0;
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+            font-size: 18px;
+        }
+
+        .btn-icon:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .user-menu {
+            position: relative;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            min-width: 180px;
+            z-index: 100;
+        }
+
+        .dropdown-menu.active {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-size: 14px;
+            color: var(--text-primary);
+            transition: all var(--transition);
+        }
+
+        .dropdown-item:hover {
+            background: #f0f0f0;
+            color: var(--primary);
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .login-container.hidden {
+            display: none;
+        }
+
+        .login-box {
+            background: white;
+            padding: 50px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            font-size: 40px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .login-box h2 {
+            color: var(--text-primary);
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ecf0f1;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all var(--transition);
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 0, 0, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 0, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: #ecf0f1;
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: #d5dbdb;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #d68910;
+        }
+
+        .btn-sm {
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .btn-xs {
+            padding: 5px 10px;
+            font-size: 11px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            transition: all var(--transition);
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ecf0f1;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            border-top: 4px solid var(--primary);
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.4s ease;
+            border-radius: 10px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 500;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .alert-success {
+            background: #d5f4e6;
+            color: #27ae60;
+            border-left: 4px solid #27ae60;
+        }
+
+        .alert-warning {
+            background: #fdebd0;
+            color: #d68910;
+            border-left: 4px solid #f39c12;
+        }
+
+        .alert-danger {
+            background: #fadbd8;
+            color: #c0392b;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .alert-close {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            font-size: 18px;
+            margin-left: auto;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            border-left: 4px solid var(--primary);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-primary {
+            background: rgba(139, 0, 0, 0.1);
+            color: var(--primary);
+        }
+
+        .badge-success {
+            background: rgba(39, 174, 96, 0.1);
+            color: var(--success);
+        }
+
+        .plan-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .plan-card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .plan-card-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            flex-wrap: wrap;
+        }
+
+        .plan-card-meta span {
+            color: var(--text-secondary);
+        }
+
+        .plan-objectives-list {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .objective-item {
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .objective-metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 5px;
+        }
+
+        .objective-progress {
+            width: 60px;
+            height: 6px;
+            background: #ecf0f1;
+            border-radius: 3px;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .objective-progress-fill {
+            height: 100%;
+            background: var(--success);
+        }
+
+        .plan-card-read-only {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100%;
+                z-index: 999;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                padding: 15px 20px;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+
+            .btn-sm {
+                width: 100%;
+            }
+        }
+
+        .text-muted {
+            color: var(--text-secondary);
+        }
+
+        .loading {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN -->
+    <div class="login-container" id="loginContainer">
+        <div class="login-box">
+            <div class="login-logo">🏉</div>
+            <h2>Penyagolosa Rugby</h2>
+            <p style="color: #7f8c8d; margin-bottom: 30px; font-size: 14px;">Sistema de Gestión Estratégica</p>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="loginBtn">Iniciar Sesión</button>
+                
+                <div class="info-box" style="margin-top: 25px; background: #fff3cd; border-left-color: #f39c12;">
+                    <strong>Credenciales de Demo:</strong><br>
+                    📧 admin@penyagolosa.club<br>
+                    🔑 Demo2024!
+                </div>
+            </form>
+            <div id="loginError" style="color: var(--danger); margin-top: 15px; font-size: 12px;"></div>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div class="app-container" id="appContainer" style="display: none;">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="club-logo">🏉</div>
+                <div class="club-name">Penyagolosa RFC</div>
+                <div class="user-info" id="userEmail">user@club.es</div>
+            </div>
+
+            <nav>
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a class="nav-link active" onclick="navigateTo('dashboard')" data-view="dashboard">
+                            <span class="nav-icon">📊</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="navigateTo('plans')" data-view="plans">
+                            <span class="nav-icon">📋</span>
+                            <span>Planes Estratégicos</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="navigateTo('finance')" data-view="finance">
+                            <span class="nav-icon">💰</span>
+                            <span>Financiero</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="navigateTo('recruitment')" data-view="recruitment">
+                            <span class="nav-icon">👥</span>
+                            <span>Captación y Cantera</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="navigateTo('sports')" data-view="sports">
+                            <span class="nav-icon">🏆</span>
+                            <span>Deportivo</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="navigateTo('infrastructure')" data-view="infrastructure">
+                            <span class="nav-icon">🏗️</span>
+                            <span>Infraestructuras</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="navigateTo('community')" data-view="community">
+                            <span class="nav-icon">🤝</span>
+                            <span>Comunidad</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <!-- HEADER -->
+            <header class="header">
+                <h1 class="header-title" id="headerTitle">Dashboard</h1>
+                <div class="header-actions">
+                    <button class="btn-icon" onclick="exportReport()">⬇️</button>
+                    <div class="user-menu">
+                        <div class="user-avatar" onclick="toggleUserMenu()">U</div>
+                        <div class="dropdown-menu" id="userDropdown">
+                            <button class="dropdown-item" onclick="logout()">Cerrar Sesión</button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- CONTENT -->
+            <div class="content">
+                <!-- DASHBOARD -->
+                <div class="view active" id="dashboardView">
+                    <div id="alertContainer"></div>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Planes Activos</div>
+                            <div class="kpi-value" id="kpiActivePlans">0</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-label">Objetivos Asociados</div>
+                            <div class="kpi-value" id="kpiTotalObjectives">0</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-label">Progreso General</div>
+                            <div class="kpi-value" id="kpiGeneralProgress">0%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="kpiGeneralProgressBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Planes Estratégicos Activos</h3>
+                        </div>
+                        <div id="dashboardPlansContainer"></div>
+                    </div>
+                </div>
+
+                <!-- PLANES ESTRATÉGICOS -->
+                <div class="view" id="plansView">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Planes Estratégicos</h3>
+                            <button class="btn btn-primary btn-sm" onclick="openNewPlanModal()">+ Nuevo Plan</button>
+                        </div>
+                        <div id="allPlansContainer"></div>
+                    </div>
+                </div>
+
+                <!-- PLAN FINANCIERO -->
+                <div class="view" id="financeView">
+                    <h2 style="margin-bottom: 20px;">Planes - Área Financiera</h2>
+                    <div id="financePlansContainer"></div>
+                </div>
+
+                <!-- CAPTACIÓN Y CANTERA -->
+                <div class="view" id="recruitmentView">
+                    <h2 style="margin-bottom: 20px;">Planes - Captación y Cantera</h2>
+                    <div id="recruitmentPlansContainer"></div>
+                </div>
+
+                <!-- PLAN DEPORTIVO -->
+                <div class="view" id="sportsView">
+                    <h2 style="margin-bottom: 20px;">Planes - Área Deportiva</h2>
+                    <div id="sportsPlansContainer"></div>
+                </div>
+
+                <!-- INFRAESTRUCTURAS -->
+                <div class="view" id="infrastructureView">
+                    <h2 style="margin-bottom: 20px;">Planes - Infraestructuras</h2>
+                    <div id="infrastructurePlansContainer"></div>
+                </div>
+
+                <!-- COMUNIDAD -->
+                <div class="view" id="communityView">
+                    <h2 style="margin-bottom: 20px;">Planes - Comunidad</h2>
+                    <div id="communityPlansContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALES -->
+    <div class="modal" id="newPlanModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Nuevo Plan Estratégico</h2>
+                <button class="modal-close" onclick="closeModal('newPlanModal')">✕</button>
+            </div>
+            <form id="newPlanForm">
+                <div class="form-group">
+                    <label>Nombre del Plan</label>
+                    <input type="text" id="planName" required>
+                </div>
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <input type="text" id="planDescription" required>
+                </div>
+                <div class="form-group">
+                    <label>Área Estratégica</label>
+                    <select id="planArea" required>
+                        <option value="">-- Seleccionar --</option>
+                        <option value="financiero">Financiero</option>
+                        <option value="captacion">Captación y Cantera</option>
+                        <option value="deportivo">Deportivo</option>
+                        <option value="infraestructura">Infraestructuras</option>
+                        <option value="comunidad">Comunidad</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Responsable</label>
+                    <input type="text" id="planResponsible" required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha Inicio</label>
+                    <input type="date" id="planStartDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha Fin</label>
+                    <input type="date" id="planEndDate" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Crear Plan</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="editPlanModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Editar Plan Estratégico</h2>
+                <button class="modal-close" onclick="closeModal('editPlanModal')">✕</button>
+            </div>
+            <form id="editPlanForm">
+                <div id="editPlanFields"></div>
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Guardar Cambios</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('editPlanModal')">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="newObjectiveModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Nuevo Objetivo SMART</h2>
+                <button class="modal-close" onclick="closeModal('newObjectiveModal')">✕</button>
+            </div>
+            <form id="newObjectiveForm" onsubmit="saveObjective(event)">
+                <input type="hidden" id="objectivePlanId">
+                <div class="form-group">
+                    <label>Objetivo (Specific)</label>
+                    <input type="text" id="objSpecific" placeholder="Describe el objetivo de forma específica" required>
+                </div>
+                <div class="form-group">
+                    <label>Métrica (Measurable)</label>
+                    <input type="text" id="objMetric" placeholder="¿Cómo se medirá?" required>
+                </div>
+                <div class="form-group">
+                    <label>Valor Objetivo</label>
+                    <input type="number" id="objTargetValue" step="0.01" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label>Valor Actual</label>
+                    <input type="number" id="objCurrentValue" step="0.01" min="0" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha Límite (Time-bound)</label>
+                    <input type="date" id="objDeadline" required>
+                </div>
+                <div class="form-group">
+                    <label>Responsable</label>
+                    <input type="text" id="objResponsible" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="saveObjBtn">Crear Objetivo</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAr3kf4p5p4HwgOsmFaX_6b-xFmTxOTeF4",
+            authDomain: "penyagolosa-rugby.firebaseapp.com",
+            projectId: "penyagolosa-rugby",
+            storageBucket: "penyagolosa-rugby.firebasestorage.app",
+            messagingSenderId: "786652618277",
+            appId: "1:786652618277:web:c2ad892d93bd139e6569cc"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        window.appState = {
+            plans: [],
+            objectives: []
+        };
+
+        let currentUser = null;
+        let plansUnsubscribe = null;
+        let objectivesUnsubscribe = null;
+
+        const areaLabels = {
+            'financiero': '💰 Financiero',
+            'captacion': '👥 Captación y Cantera',
+            'deportivo': '🏆 Deportivo',
+            'infraestructura': '🏗️ Infraestructuras',
+            'comunidad': '🤝 Comunidad'
+        };
+
+        window.addEventListener('load', function() {
+            checkAuthStatus();
+        });
+
+        function checkAuthStatus() {
+            auth.onAuthStateChanged(user => {
+                if (user) {
+                    currentUser = {
+                        uid: user.uid,
+                        email: user.email
+                    };
+                    showApp();
+                } else {
+                    showLogin();
+                }
+            });
+        }
+
+        function showLogin() {
+            document.getElementById('loginContainer').classList.remove('hidden');
+            document.getElementById('appContainer').style.display = 'none';
+        }
+
+        function showApp() {
+            document.getElementById('loginContainer').classList.add('hidden');
+            document.getElementById('appContainer').style.display = 'flex';
+            document.getElementById('userEmail').textContent = currentUser.email;
+            initListeners();
+            loadDashboard();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Conectando...';
+
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+                document.getElementById('loginError').textContent = '';
+            } catch (error) {
+                document.getElementById('loginError').textContent = '❌ ' + error.message;
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Iniciar Sesión';
+            }
+        });
+
+        function logout() {
+            auth.signOut().then(() => {
+                currentUser = null;
+                if (plansUnsubscribe) plansUnsubscribe();
+                if (objectivesUnsubscribe) objectivesUnsubscribe();
+                showLogin();
+            });
+        }
+
+        function initListeners() {
+            if (plansUnsubscribe) plansUnsubscribe();
+            if (objectivesUnsubscribe) objectivesUnsubscribe();
+
+            plansUnsubscribe = db.collection('plans')
+                .orderBy('createdAt', 'desc')
+                .onSnapshot(snapshot => {
+                    window.appState.plans = [];
+                    snapshot.forEach(doc => {
+                        window.appState.plans.push({
+                            id: doc.id,
+                            ...doc.data()
+                        });
+                    });
+                    updateAllViews();
+                }, error => {
+                    console.error('Error en listener de planes:', error);
+                });
+
+            objectivesUnsubscribe = db.collection('objectives')
+                .orderBy('createdAt', 'desc')
+                .onSnapshot(snapshot => {
+                    window.appState.objectives = [];
+                    snapshot.forEach(doc => {
+                        window.appState.objectives.push({
+                            id: doc.id,
+                            ...doc.data()
+                        });
+                    });
+                    updateAllViews();
+                }, error => {
+                    console.error('Error en listener de objetivos:', error);
+                });
+        }
+
+        function updateAllViews() {
+            loadDashboard();
+            if (document.getElementById('plansView').classList.contains('active')) {
+                loadAllPlans();
+            }
+        }
+
+        function navigateTo(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewName + 'View').classList.add('active');
+            
+            const titleMap = {
+                'dashboard': 'Dashboard',
+                'plans': 'Planes Estratégicos',
+                'finance': 'Financiero',
+                'recruitment': 'Captación y Cantera',
+                'sports': 'Deportivo',
+                'infrastructure': 'Infraestructuras',
+                'community': 'Comunidad'
+            };
+            document.getElementById('headerTitle').textContent = titleMap[viewName] || viewName;
+            
+            document.querySelectorAll('.nav-link').forEach(link => {
+                if (link.dataset.view === viewName) {
+                    link.classList.add('active');
+                } else {
+                    link.classList.remove('active');
+                }
+            });
+
+            loadViewData(viewName);
+        }
+
+        function toggleUserMenu() {
+            document.getElementById('userDropdown').classList.toggle('active');
+        }
+
+        function loadViewData(viewName) {
+            const areaMap = {
+                'finance': 'financiero',
+                'recruitment': 'captacion',
+                'sports': 'deportivo',
+                'infrastructure': 'infraestructura',
+                'community': 'comunidad'
+            };
+
+            if (viewName === 'plans') {
+                loadAllPlans();
+            } else if (areaMap[viewName]) {
+                loadPlansWithObjectives(areaMap[viewName]);
+            }
+        }
+
+        function loadDashboard() {
+            const activePlans = window.appState.plans.filter(p => p.status === 'activo');
+            const totalObjectives = window.appState.objectives.length;
+            const avgProgress = activePlans.length > 0 
+                ? Math.round(activePlans.reduce((sum, p) => sum + p.progress, 0) / activePlans.length)
+                : 0;
+
+            document.getElementById('kpiActivePlans').textContent = activePlans.length;
+            document.getElementById('kpiTotalObjectives').textContent = totalObjectives;
+            document.getElementById('kpiGeneralProgress').textContent = avgProgress + '%';
+            document.getElementById('kpiGeneralProgressBar').style.width = avgProgress + '%';
+
+            const dashboardContainer = document.getElementById('dashboardPlansContainer');
+            if (activePlans.length === 0) {
+                dashboardContainer.innerHTML = '<p style="color: #7f8c8d; padding: 20px;">No hay planes activos. Crea uno en <a href="#" onclick="navigateTo(\'plans\'); return false;" style="color: #8B0000;">Planes Estratégicos</a></p>';
+            } else {
+                dashboardContainer.innerHTML = activePlans.slice(0, 5).map(plan => renderPlanCardReadOnly(plan)).join('');
+            }
+        }
+
+        function loadAllPlans() {
+            const container = document.getElementById('allPlansContainer');
+            if (window.appState.plans.length === 0) {
+                container.innerHTML = '<p style="color: #7f8c8d; padding: 20px;">No hay planes creados. <button class="btn btn-primary btn-sm" onclick="openNewPlanModal()">Crear uno</button></p>';
+            } else {
+                container.innerHTML = window.appState.plans.map(plan => renderPlanCard(plan)).join('');
+            }
+        }
+
+        function loadPlansWithObjectives(area) {
+            const plansInArea = window.appState.plans.filter(p => p.area === area);
+            const containerId = {
+                'financiero': 'financePlansContainer',
+                'captacion': 'recruitmentPlansContainer',
+                'deportivo': 'sportsPlansContainer',
+                'infraestructura': 'infrastructurePlansContainer',
+                'comunidad': 'communityPlansContainer'
+            }[area];
+            
+            const container = document.getElementById(containerId);
+            if (plansInArea.length === 0) {
+                container.innerHTML = `<p style="color: #7f8c8d; padding: 20px;">No hay planes en esta área. <button class="btn btn-primary btn-sm" onclick="openNewPlanModal()">Crear uno</button></p>`;
+            } else {
+                container.innerHTML = plansInArea.map(plan => renderPlanCard(plan)).join('');
+            }
+        }
+
+        function renderPlanCardReadOnly(plan) {
+            const planObjectives = window.appState.objectives.filter(o => o.planId === plan.id);
+            const avgProgress = planObjectives.length > 0 
+                ? Math.round(planObjectives.reduce((sum, o) => sum + ((o.current / o.target) * 100), 0) / planObjectives.length)
+                : plan.progress;
+
+            return `
+                <div class="plan-card-read-only">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div class="plan-card-title">${plan.name}</div>
+                        <span class="badge badge-primary">${areaLabels[plan.area] || plan.area}</span>
+                    </div>
+                    <div class="plan-card-meta">
+                        <span><strong>Descripción:</strong> ${plan.description}</span>
+                        <span><strong>Responsable:</strong> ${plan.responsible}</span>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <strong>Progreso:</strong>
+                        <div class="progress-bar" style="margin-top: 5px;">
+                            <div class="progress-fill" style="width: ${avgProgress}%"></div>
+                        </div>
+                        <span style="font-size: 12px; color: #7f8c8d;">${avgProgress}%</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPlanCard(plan) {
+            const planObjectives = window.appState.objectives.filter(o => o.planId === plan.id);
+            const avgProgress = planObjectives.length > 0 
+                ? Math.round(planObjectives.reduce((sum, o) => sum + ((o.current / o.target) * 100), 0) / planObjectives.length)
+                : plan.progress;
+
+            return `
+                <div class="plan-card">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                        <div class="plan-card-title">${plan.name}</div>
+                        <span class="badge badge-primary">${areaLabels[plan.area] || plan.area}</span>
+                    </div>
+                    <div class="plan-card-meta">
+                        <span><strong>Descripción:</strong> ${plan.description}</span>
+                        <span><strong>Responsable:</strong> ${plan.responsible}</span>
+                        <span><strong>Estado:</strong> <span class="badge badge-success">${plan.status}</span></span>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong>Fechas:</strong> ${plan.startDate} → ${plan.endDate}
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <strong>Progreso General:</strong>
+                        <div class="progress-bar" style="margin-top: 5px;">
+                            <div class="progress-fill" style="width: ${avgProgress}%"></div>
+                        </div>
+                        <span style="font-size: 12px; color: #7f8c8d;">${avgProgress}%</span>
+                    </div>
+                    
+                    <div class="plan-objectives-list">
+                        <strong style="font-size: 13px;">Objetivos SMART (${planObjectives.length})</strong>
+                        ${planObjectives.length === 0 
+                            ? '<p style="font-size: 12px; color: #7f8c8d; margin-top: 8px;">Sin objetivos definidos</p>'
+                            : planObjectives.map(obj => `
+                                <div class="objective-item">
+                                    <div style="font-weight: 600; color: var(--text-primary);">${obj.specific}</div>
+                                    <div style="margin-top: 3px; color: var(--text-secondary); font-size: 12px;">${obj.metric}</div>
+                                    <div class="objective-metric">
+                                        <span>${obj.current} / ${obj.target}</span>
+                                        <div class="objective-progress">
+                                            <div class="objective-progress-fill" style="width: ${Math.min((obj.current / obj.target) * 100, 100)}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')
+                        }
+                        <button type="button" class="btn btn-sm btn-success" onclick="openNewObjectiveModal('${plan.id}')" style="margin-top: 10px; width: 100%;">+ Añadir Objetivo</button>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; margin-top: 15px;">
+                        <button class="btn btn-xs btn-secondary" onclick="editPlan('${plan.id}')">✏️ Editar</button>
+                        <button class="btn btn-xs btn-danger" onclick="deletePlan('${plan.id}')">🗑️ Borrar</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openNewPlanModal() {
+            document.getElementById('newPlanModal').classList.add('active');
+        }
+
+        function openNewObjectiveModal(planId) {
+            document.getElementById('objectivePlanId').value = planId;
+            document.getElementById('newObjectiveForm').reset();
+            document.getElementById('newObjectiveModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        document.getElementById('newPlanForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const newPlan = {
+                name: document.getElementById('planName').value,
+                description: document.getElementById('planDescription').value,
+                area: document.getElementById('planArea').value,
+                responsible: document.getElementById('planResponsible').value,
+                startDate: document.getElementById('planStartDate').value,
+                endDate: document.getElementById('planEndDate').value,
+                status: 'activo',
+                progress: 0,
+                createdAt: new Date(),
+                userEmail: currentUser.email
+            };
+
+            try {
+                await db.collection('plans').add(newPlan);
+                showAlert('✓ Plan creado correctamente', 'success');
+                closeModal('newPlanModal');
+                this.reset();
+            } catch (error) {
+                console.error(error);
+                showAlert('❌ Error: ' + error.message, 'danger');
+            }
+        });
+
+        async function saveObjective(e) {
+            e.preventDefault();
+            
+            const planId = document.getElementById('objectivePlanId').value;
+            const objBtn = document.getElementById('saveObjBtn');
+            
+            if (!planId) {
+                showAlert('❌ Error: Plan no encontrado', 'danger');
+                return;
+            }
+
+            const target = parseFloat(document.getElementById('objTargetValue').value);
+            const current = parseFloat(document.getElementById('objCurrentValue').value);
+
+            if (isNaN(target) || target <= 0) {
+                showAlert('❌ Error: Valor objetivo debe ser mayor a 0', 'danger');
+                return;
+            }
+
+            const newObjective = {
+                planId: planId,
+                specific: document.getElementById('objSpecific').value,
+                metric: document.getElementById('objMetric').value,
+                current: current,
+                target: target,
+                deadline: document.getElementById('objDeadline').value,
+                responsible: document.getElementById('objResponsible').value,
+                createdAt: new Date()
+            };
+
+            objBtn.disabled = true;
+            objBtn.textContent = 'Guardando...';
+
+            try {
+                await db.collection('objectives').add(newObjective);
+                showAlert('✓ Objetivo SMART creado correctamente', 'success');
+                closeModal('newObjectiveModal');
+                document.getElementById('newObjectiveForm').reset();
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('❌ Error: ' + error.message, 'danger');
+            } finally {
+                objBtn.disabled = false;
+                objBtn.textContent = 'Crear Objetivo';
+            }
+        }
+
+        function editPlan(planId) {
+            const plan = window.appState.plans.find(p => p.id === planId);
+            if (!plan) {
+                showAlert('Plan no encontrado', 'danger');
+                return;
+            }
+            
+            document.getElementById('editPlanFields').innerHTML = `
+                <div class="form-group">
+                    <label>Nombre del Plan</label>
+                    <input type="text" id="editPlanName" value="${plan.name}" required>
+                </div>
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <input type="text" id="editPlanDescription" value="${plan.description}" required>
+                </div>
+                <div class="form-group">
+                    <label>Área</label>
+                    <select id="editPlanArea">
+                        <option value="financiero" ${plan.area === 'financiero' ? 'selected' : ''}>Financiero</option>
+                        <option value="captacion" ${plan.area === 'captacion' ? 'selected' : ''}>Captación y Cantera</option>
+                        <option value="deportivo" ${plan.area === 'deportivo' ? 'selected' : ''}>Deportivo</option>
+                        <option value="infraestructura" ${plan.area === 'infraestructura' ? 'selected' : ''}>Infraestructuras</option>
+                        <option value="comunidad" ${plan.area === 'comunidad' ? 'selected' : ''}>Comunidad</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Responsable</label>
+                    <input type="text" id="editPlanResponsible" value="${plan.responsible}" required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha Inicio</label>
+                    <input type="date" id="editPlanStartDate" value="${plan.startDate}" required>
+                </div>
+                <div class="form-group">
+                    <label>Fecha Fin</label>
+                    <input type="date" id="editPlanEndDate" value="${plan.endDate}" required>
+                </div>
+                <div class="form-group">
+                    <label>Estado</label>
+                    <select id="editPlanStatus">
+                        <option value="activo" ${plan.status === 'activo' ? 'selected' : ''}>Activo</option>
+                        <option value="pausado" ${plan.status === 'pausado' ? 'selected' : ''}>Pausado</option>
+                        <option value="completado" ${plan.status === 'completado' ? 'selected' : ''}>Completado</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>% Progreso</label>
+                    <input type="number" id="editPlanProgress" value="${plan.progress}" min="0" max="100" required>
+                </div>
+            `;
+            
+            document.getElementById('editPlanForm').onsubmit = async function(e) {
+                e.preventDefault();
+                
+                try {
+                    await db.collection('plans').doc(planId).update({
+                        name: document.getElementById('editPlanName').value,
+                        description: document.getElementById('editPlanDescription').value,
+                        area: document.getElementById('editPlanArea').value,
+                        responsible: document.getElementById('editPlanResponsible').value,
+                        startDate: document.getElementById('editPlanStartDate').value,
+                        endDate: document.getElementById('editPlanEndDate').value,
+                        status: document.getElementById('editPlanStatus').value,
+                        progress: parseInt(document.getElementById('editPlanProgress').value)
+                    });
+                    closeModal('editPlanModal');
+                    showAlert('✓ Plan actualizado', 'success');
+                } catch (error) {
+                    showAlert('❌ Error: ' + error.message, 'danger');
+                }
+            };
+            
+            document.getElementById('editPlanModal').classList.add('active');
+        }
+
+        async function deletePlan(planId) {
+            if (!confirm('¿Seguro que quieres borrar este plan y todos sus objetivos?')) {
+                return;
+            }
+
+            try {
+                const objectives = window.appState.objectives.filter(o => o.planId === planId);
+                for (const obj of objectives) {
+                    await db.collection('objectives').doc(obj.id).delete();
+                }
+                await db.collection('plans').doc(planId).delete();
+                showAlert('✓ Plan eliminado', 'success');
+            } catch (error) {
+                showAlert('❌ Error: ' + error.message, 'danger');
+            }
+        }
+
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertId = 'alert-' + Date.now();
+            const alertHtml = `
+                <div class="alert alert-${type}" id="${alertId}">
+                    <span>${message}</span>
+                    <button class="alert-close" onclick="document.getElementById('${alertId}').remove()">✕</button>
+                </div>
+            `;
+            alertContainer.insertAdjacentHTML('beforeend', alertHtml);
+            
+            setTimeout(() => {
+                const alert = document.getElementById(alertId);
+                if (alert) alert.remove();
+            }, 5000);
+        }
+
+        function exportReport() {
+            const report = `
+REPORTE ESTRATÉGICO - PENYAGOLOSA RFC
+=====================================
+Generado: ${new Date().toLocaleDateString()}
+Usuario: ${currentUser.email}
+
+RESUMEN EJECUTIVO
+✓ Planes Activos: ${window.appState.plans.filter(p => p.status === 'activo').length}
+✓ Objetivos: ${window.appState.objectives.length}
+
+PLANES
+${window.appState.plans.map(p => `${p.name} - ${p.area} (${p.progress}%)`).join('\n')}
+
+OBJETIVOS
+${window.appState.objectives.map(o => `${o.specific} - ${o.current}/${o.target}`).join('\n')}
+            `;
+            
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `reporte-${Date.now()}.txt`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            showAlert('✓ Reporte exportado', 'success');
+        }
+
+        window.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('active');
+            }
+        });
+
+        window.addEventListener('click', function(e) {
+            if (!e.target.closest('.user-menu')) {
+                document.getElementById('userDropdown').classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
